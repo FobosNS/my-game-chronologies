@@ -3,23 +3,57 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
   <title>Добро пожаловать — Хронологии игровых вселенных</title>
-  
+  <meta name="description" content="Хронологии игровых вселенных — детально проработанные истории великих миров.">
+
+  <!-- SEO / соцсети -->
+  <link rel="canonical" href="./main.html">
+  <meta property="og:title" content="Хронологии игровых вселенных">
+  <meta property="og:description" content="Погрузитесь в детально проработанные истории великих миров.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+
+  <!-- Цвета интерфейса под системную тему -->
+  <meta name="theme-color" content="#0b0e1a" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f0f4f8" media="(prefers-color-scheme: light)">
+
+  <!-- CSP: при выносе стилей/скриптов в файлы уберите 'unsafe-inline' -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self';
+                 style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+                 font-src 'self' https://fonts.gstatic.com;
+                 script-src 'self' 'unsafe-inline';
+                 img-src 'self' data:;">
+
+  <!-- Прогрессивное улучшение: если JS отключён — редирект средствами браузера -->
+  <noscript>
+    <meta http-equiv="refresh" content="15;url=./main.html">
+    <style>
+      .countdown, .btn-secondary { display: none !important; }
+      .nojs-note { display: block !important; }
+    </style>
+  </noscript>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
 
   <script>
     /**
-     * КРИТИЧЕСКИЙ СКРИПТ: Выполняется до рендеринга body для предотвращения мерцания (FOUC).
-     * Инкапсулирован в IIFE для защиты глобальной области видимости.
+     * КРИТИЧЕСКИЙ СКРИПТ: применяет тему до рендера body, чтобы избежать FOUC.
+     * IIFE защищает глобальную область видимости.
      */
-    (function() {
-      const savedTheme = localStorage.getItem('theme');
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      
-      if (savedTheme === 'light' || (!savedTheme && !prefersDark)) {
-        document.documentElement.classList.add('light-theme');
+    (function () {
+      try {
+        const savedTheme = localStorage.getItem('theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (savedTheme === 'light' || (!savedTheme && !prefersDark)) {
+          document.documentElement.classList.add('light-theme');
+        }
+      } catch (e) {
+        /* localStorage может быть недоступен (приватный режим, sandbox) */
       }
     })();
   </script>
@@ -30,31 +64,39 @@
       --bg-secondary: #121826;
       --accent: #00f0ff;
       --accent-hover: #00ccff;
+      --accent-contrast: #0b0e1a; /* текст на акценте */
       --text-primary: #e0f8ff;
       --text-secondary: #a0d8e8;
       --card-bg: rgba(20, 30, 50, 0.7);
+      --card-bg-solid: #141e32;   /* фолбэк без backdrop-filter */
       --card-border: #2a4a6a;
       --shadow: rgba(0, 240, 255, 0.15);
       --transition-speed: 0.4s;
+      --radius: 20px;
     }
 
-    /* Используем класс на html или body для смены темы */
     .light-theme {
       --bg-primary: #f0f4f8;
       --bg-secondary: #d9e2ec;
       --accent: #007bff;
       --accent-hover: #0056b3;
+      --accent-contrast: #ffffff;
       --text-primary: #1a1a1a;
-      --text-secondary: #4a4a4a;
+      --text-secondary: #3d4a5c;   /* чуть темнее — контраст ≥ 4.5:1 */
       --card-bg: rgba(255, 255, 255, 0.9);
+      --card-bg-solid: #ffffff;
       --card-border: #cbd5e1;
-      --shadow: rgba(0, 123, 255, 0.1);
+      --shadow: rgba(0, 123, 255, 0.12);
     }
 
-    * { box-sizing: border-box; }
+    *,
+    *::before,
+    *::after { box-sizing: border-box; }
+
+    html, body { height: 100%; }
 
     body {
-      font-family: 'Exo 2', sans-serif;
+      font-family: 'Exo 2', system-ui, -apple-system, 'Segoe UI', sans-serif;
       background: linear-gradient(135deg, var(--bg-primary), var(--bg-secondary));
       color: var(--text-primary);
       margin: 0;
@@ -63,143 +105,307 @@
       align-items: center;
       justify-content: center;
       min-height: 100vh;
-      transition: background var(--transition-speed) ease, color var(--transition-speed) ease;
-      overflow: hidden;
+      min-height: 100dvh; /* корректная высота на мобильных с адресной строкой */
+      padding: 1rem;
+      transition: color var(--transition-speed) ease;
     }
 
+    /* ===== Утилиты ===== */
+    .sr-only {
+      position: absolute;
+      width: 1px; height: 1px;
+      padding: 0; margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    button { font-family: inherit; }
+
+    /* ===== Карточка ===== */
     .welcome-container {
+      position: relative;
       text-align: center;
-      background: var(--card-bg);
+      background: var(--card-bg-solid);
       border: 1px solid var(--card-border);
-      border-radius: 20px;
-      padding: 3rem;
+      border-radius: var(--radius);
+      padding: clamp(1.5rem, 5vw, 3rem);
       max-width: 600px;
-      width: 90%;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px); /* Safari support */
+      width: 100%;
       box-shadow: 0 20px 40px var(--shadow);
       animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-      will-change: transform, opacity;
+    }
+
+    /* Прогрессивное улучшение: blur только там, где он поддерживается */
+    @supports ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+      .welcome-container {
+        background: var(--card-bg);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+      }
     }
 
     h1 {
       color: var(--accent);
       font-family: 'Orbitron', sans-serif;
-      font-size: clamp(24px, 5vw, 42px); /* Responsive font size */
+      font-size: clamp(1.5rem, 5vw, 2.625rem);
       margin: 0 0 1.5rem;
       text-transform: uppercase;
       letter-spacing: 2px;
+      line-height: 1.15;
     }
 
     p {
-      font-size: 1.1rem;
+      font-size: clamp(1rem, 2.5vw, 1.1rem);
       line-height: 1.6;
       color: var(--text-secondary);
-      margin-bottom: 2rem;
+      margin: 0 0 2rem;
+    }
+
+    /* ===== Кнопки ===== */
+    .btn-primary,
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      padding: 14px 32px;
+      font-weight: 600;
+      font-size: clamp(1rem, 2.5vw, 1.125rem);
+      cursor: pointer;
+      border-radius: 12px;
+      text-decoration: none;
+      transition: transform 0.2s, background-color 0.2s, box-shadow 0.2s;
     }
 
     .btn-primary {
       background: var(--accent);
-      color: var(--bg-primary);
-      border: none;
-      padding: 14px 32px;
-      font-family: 'Exo 2', sans-serif;
-      font-weight: 600;
-      font-size: 18px;
-      cursor: pointer;
-      border-radius: 12px;
-      transition: transform 0.2s, background-color 0.2s, box-shadow 0.2s;
+      color: var(--accent-contrast);
       box-shadow: 0 4px 15px var(--shadow);
     }
 
-    .btn-primary:hover {
-      background: var(--accent-hover);
-      transform: translateY(-2px);
-      box-shadow: 0 6px 20px var(--shadow);
-    }
-
+    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-2px); box-shadow: 0 6px 20px var(--shadow); }
     .btn-primary:active { transform: translateY(0); }
 
+    .btn-secondary {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid var(--card-border);
+      padding: 10px 20px;
+      font-size: 0.9rem;
+      font-weight: 400;
+      margin-left: 0.5rem;
+    }
+
+    .btn-secondary:hover { color: var(--text-primary); border-color: var(--accent); }
+
+    /* Видимый фокус для клавиатуры */
+    .btn-primary:focus-visible,
+    .btn-secondary:focus-visible,
+    .theme-toggle:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    /* ===== Таймер ===== */
     .countdown {
       margin-top: 2rem;
       font-size: 0.9rem;
-      opacity: 0.8;
+      opacity: 0.9;
       font-weight: 300;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
     }
 
     #timer { font-weight: 600; color: var(--accent); }
 
-    @keyframes fadeIn {
-      from { opacity: 0; transform: scale(0.95) translateY(10px); }
-      to { opacity: 1; transform: scale(1) translateY(0); }
+    .nojs-note {
+      display: none;
+      margin-top: 1.5rem;
+      font-size: 0.9rem;
+      opacity: 0.8;
     }
 
+    /* ===== Переключатель темы ===== */
+    .theme-toggle {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 40px;
+      height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      border: 1px solid var(--card-border);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s, transform 0.2s;
+    }
+
+    .theme-toggle:hover { color: var(--accent); border-color: var(--accent); transform: rotate(15deg); }
+
+    /* ===== Анимация ===== */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.95) translateY(10px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* ===== Уважение к предпочтениям ===== */
     @media (prefers-reduced-motion: reduce) {
-      * { animation: none !important; transition: none !important; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* ===== Мобильные / компактные экраны ===== */
+    @media (max-height: 500px) {
+      .welcome-container { padding: 1.25rem; }
+      h1 { margin-bottom: 0.75rem; }
+      p { margin-bottom: 1rem; }
+      .countdown { margin-top: 1rem; }
     }
   </style>
 </head>
 <body>
 
   <main class="welcome-container">
+    <button type="button"
+            class="theme-toggle"
+            id="themeToggle"
+            aria-label="Переключить цветовую тему"
+            title="Переключить тему">◐</button>
+
     <h1>Добро пожаловать!</h1>
+
     <p>
-      Вы открываете <strong>Хронологии игровых вселенных</strong>.<br> 
+      Вы открываете <strong>Хронологии игровых вселенных</strong>.<br>
       Погрузитесь в детально проработанные истории великих миров.
     </p>
 
-    <button type="button" class="btn-primary" id="goBtn" aria-label="Перейти к основному контенту">
+    <!-- Кнопка — настоящая ссылка: работает без JS -->
+    <a href="./main.html" class="btn-primary" id="goBtn">
       Исследовать миры
-    </button>
+    </a>
 
-    <div class="countdown" id="countdown-area" aria-live="polite">
-      Автоматический переход через <span id="timer">5</span> сек.
+    <!-- Таймер скрыт от скринридеров (aria-hidden), чтобы не зачитывать каждую секунду -->
+    <div class="countdown" id="countdownArea">
+      <span aria-hidden="true">
+        Автоматический переход через <span id="timer">20</span> сек.
+      </span>
+      <span class="sr-only">
+        Страница перейдёт автоматически через 20 секунд.
+        Нажмите кнопку «Исследовать миры», чтобы перейти сейчас.
+      </span>
+      <button type="button" class="btn-secondary" id="cancelBtn">
+        Остаться
+      </button>
     </div>
+
+    <p class="nojs-note">
+      JavaScript отключён — переход произойдёт автоматически через 15 секунд.
+    </p>
   </main>
 
   <script>
     /**
-     * RedirectManager - инкапсуляция логики редиректа
+     * Простая логика перехода:
+     *  - таймер на основе абсолютного дедлайна (устойчив к throttling вкладки);
+     *  - можно отменить;
+     *  - уважает prefers-reduced-motion (автопереход отключается);
+     *  - при отмене клик по кнопке-ссылке просто идёт по href (браузер сам обработает).
      */
-    class RedirectManager {
-      constructor(targetUrl, delaySeconds) {
-        this.targetUrl = targetUrl;
-        this.timeLeft = delaySeconds;
-        this.timerEl = document.getElementById('timer');
-        this.btnEl = document.getElementById('goBtn');
-        this.intervalId = null;
-        
-        this.init();
+    (function () {
+      'use strict';
+
+      const TARGET_URL = './main.html';
+      const DEFAULT_DELAY = 20; // секунд
+
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const timerEl   = document.getElementById('timer');
+      const countdown = document.getElementById('countdownArea');
+      const cancelBtn = document.getElementById('cancelBtn');
+
+      let timeoutId = null;
+      let cancelled = false;
+
+      function navigate() {
+        clearTimeout(timeoutId);
+        window.location.replace(TARGET_URL);
       }
 
-      init() {
-        this.btnEl.addEventListener('click', () => this.navigate());
-        this.startCountdown();
+      function cancel(reason) {
+        if (cancelled) return;
+        cancelled = true;
+        clearTimeout(timeoutId);
+        countdown.innerHTML =
+          '<span>' + (reason || 'Автопереход отменён.') + '</span>';
       }
 
-      startCountdown() {
-        this.intervalId = setInterval(() => {
-          this.timeLeft -= 1;
-          
-          if (this.timeLeft <= 0) {
-            this.navigate();
-          } else {
-            this.timerEl.textContent = this.timeLeft;
-          }
-        }, 1000);
+      function start(delaySeconds) {
+        const deadline = Date.now() + delaySeconds * 1000;
+
+        function tick() {
+          if (cancelled) return;
+          const left = Math.ceil((deadline - Date.now()) / 1000);
+          if (left <= 0) { navigate(); return; }
+          if (timerEl) timerEl.textContent = left;
+          timeoutId = setTimeout(tick, 1000);
+        }
+
+        tick();
       }
 
-      navigate() {
-        if (this.intervalId) clearInterval(this.intervalId);
-        // Используем replace вместо href, чтобы пользователь не возвращался на страницу приветствия кнопкой "Назад"
-        window.location.replace(this.targetUrl);
-      }
-    }
+      // Кнопка отмены
+      cancelBtn?.addEventListener('click', () => {
+        cancel('Автопереход отменён. Нажмите «Исследовать миры», чтобы продолжить.');
+        document.getElementById('goBtn')?.focus();
+      });
 
-    // Инициализация при загрузке DOM
-    document.addEventListener('DOMContentLoaded', () => {
-      new RedirectManager('./main.html', 5);
-    });
+      // Автопереход — только если пользователь не просил уменьшить движение
+      if (reduceMotion) {
+        countdown?.remove(); // просто убираем блок целиком
+      } else {
+        start(DEFAULT_DELAY);
+      }
+
+      // Останавливаем таймер, если пользователь уже ушёл со страницы
+      window.addEventListener('pagehide', () => clearTimeout(timeoutId));
+    })();
+
+    /**
+     * Переключатель темы.
+     */
+    (function () {
+      'use strict';
+      const btn = document.getElementById('themeToggle');
+      if (!btn) return;
+
+      function syncLabel() {
+        const isLight = document.documentElement.classList.contains('light-theme');
+        btn.setAttribute('aria-label',
+          isLight ? 'Включить тёмную тему' : 'Включить светлую тему');
+        btn.textContent = isLight ? '☾' : '☀';
+      }
+
+      btn.addEventListener('click', () => {
+        const isLight = document.documentElement.classList.toggle('light-theme');
+        try {
+          localStorage.setItem('theme', isLight ? 'light' : 'dark');
+        } catch (e) { /* игнорируем */ }
+        syncLabel();
+      });
+
+      syncLabel();
+    })();
   </script>
 </body>
 </html>
