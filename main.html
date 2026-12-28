@@ -3,62 +3,128 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
   <title>Хронологии игр — by FobosNS</title>
+  <meta name="description" content="Хронологии игровых вселенных — каталог проработанных историй и миров от FobosNS.">
+  <meta name="theme-color" content="#0b0e1a" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f0f4f8" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+
+  <!-- Критический скрипт: применяет тему до рендера, чтобы избежать FOUC -->
+  <script>
+    (function () {
+      try {
+        const saved = localStorage.getItem('theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (saved === 'light' || (!saved && !prefersDark)) {
+          document.documentElement.classList.add('light-theme');
+        }
+      } catch (e) { /* localStorage недоступен */ }
+    })();
+  </script>
+
   <style>
     :root {
       --bg-primary: #0b0e1a;
       --bg-secondary: #121826;
       --accent: #00f0ff;
       --accent-hover: #00ccff;
+      --accent-contrast: #0b0e1a;
       --text-primary: #e0f8ff;
       --text-secondary: #a0d8e8;
       --card-bg: rgba(20, 30, 50, 0.7);
+      --card-bg-solid: #141e32;
       --card-border: #2a4a6a;
       --shadow: rgba(0, 240, 255, 0.15);
+      --radius: 16px;
     }
 
-    body.light-theme {
+    /* Тема хранится как класс на <html> — применяется до рендера body */
+    .light-theme {
       --bg-primary: #f0f4f8;
       --bg-secondary: #d9e2ec;
       --accent: #007bff;
       --accent-hover: #0056b3;
+      --accent-contrast: #ffffff;
       --text-primary: #1a1a1a;
-      --text-secondary: #4a4a4a;
+      --text-secondary: #3d4a5c;
       --card-bg: rgba(255, 255, 255, 0.9);
-      --card-border: #ccc;
-      --shadow: rgba(0, 123, 255, 0.2);
+      --card-bg-solid: #ffffff;
+      --card-border: #cbd5e1;
+      --shadow: rgba(0, 123, 255, 0.15);
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
 
     body {
-      font-family: 'Exo 2', sans-serif;
+      font-family: 'Exo 2', system-ui, -apple-system, 'Segoe UI', sans-serif;
       background: linear-gradient(135deg, var(--bg-primary), var(--bg-secondary));
       color: var(--text-primary);
       margin: 0;
       padding: 20px;
       line-height: 1.6;
-      transition: background 0.4s ease, padding 0.3s ease;
+      min-height: 100vh;
+      min-height: 100dvh;
     }
 
+    /* ===== Утилиты ===== */
+    .sr-only {
+      position: absolute;
+      width: 1px; height: 1px;
+      padding: 0; margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: absolute;
+      top: -40px;
+      left: 8px;
+      background: var(--accent);
+      color: var(--accent-contrast);
+      padding: 8px 16px;
+      border-radius: 8px;
+      z-index: 100;
+      text-decoration: none;
+      font-weight: 600;
+      transition: top 0.2s;
+    }
+    .skip-link:focus { top: 8px; }
+
+    /* ===== Заголовок ===== */
     h1 {
       text-align: center;
       color: var(--accent);
       font-family: 'Orbitron', monospace;
-      font-size: 32px;
-      margin: 20px 0 20px;
+      font-size: clamp(1.375rem, 4vw, 2rem);
+      margin: 20px 0;
       text-shadow: 0 0 12px var(--shadow);
       letter-spacing: 1px;
-      transition: font-size 0.3s ease;
+      line-height: 1.25;
     }
 
+    h1 .author {
+      display: block;
+      font-size: clamp(0.875rem, 2.5vw, 1.125rem);
+      color: var(--text-secondary);
+      font-family: 'Exo 2', sans-serif;
+      font-weight: 400;
+      margin-top: 0.25em;
+    }
+
+    /* ===== Поиск ===== */
     .search-box {
       max-width: 600px;
       margin: 0 auto 20px;
-      transition: max-width 0.3s ease;
+      position: relative;
     }
 
     #searchInput {
@@ -67,22 +133,37 @@
       font-size: 16px;
       border-radius: 12px;
       border: 1px solid var(--card-border);
-      background: var(--card-bg);
+      background: var(--card-bg-solid);
       color: var(--text-primary);
-      font-family: 'Exo 2', sans-serif;
-      transition: padding 0.3s ease, font-size 0.3s ease;
+      font-family: inherit;
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
 
+    #searchInput::placeholder { color: var(--text-secondary); opacity: 0.8; }
+
+    #searchInput:focus-visible {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--shadow);
+    }
+
+    /* ===== Панель управления ===== */
     .controls {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 10px;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
       margin-bottom: 20px;
-      max-width: 800px;
+      max-width: 900px;
       margin-left: auto;
       margin-right: auto;
-      transition: max-width 0.3s ease;
+    }
+
+    .controls-note {
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 13px;
+      margin: 0;
     }
 
     .control-group {
@@ -92,81 +173,97 @@
       justify-content: center;
     }
 
+    /* ===== Кнопки ===== */
     button {
-      background: var(--card-bg);
+      background: var(--card-bg-solid);
       color: var(--text-primary);
       border: 1px solid var(--card-border);
       padding: 8px 14px;
-      font-family: 'Exo 2', sans-serif;
+      font-family: inherit;
       font-size: 14px;
       cursor: pointer;
       border-radius: 8px;
-      transition: all 0.25s ease;
+      transition: background-color 0.2s, border-color 0.2s, color 0.2s, transform 0.15s;
     }
 
-    button:hover {
-      background: var(--accent-hover);
+    button:hover:not(:disabled) {
       border-color: var(--accent);
-      color: var(--text-primary);
+      color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    button:active:not(:disabled) { transform: translateY(0); }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
 
     button.active {
       background: var(--accent);
-      color: var(--bg-primary);
+      color: var(--accent-contrast);
+      border-color: var(--accent);
       font-weight: 600;
     }
 
-    .favorite-btn {
-      margin-top: 10px;
-      background: transparent;
-      border: 1px solid var(--accent);
-      color: var(--accent);
-      padding: 6px 12px;
-      font-size: 13px;
+    button:focus-visible,
+    a:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
     }
 
-    .favorite-btn.active {
-      background: var(--accent);
-      color: var(--bg-primary);
-    }
-
+    /* ===== Сетка карточек ===== */
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
       gap: 20px;
       max-width: 1200px;
       margin: 0 auto 20px;
-      transition: grid-template-columns 0.3s ease, gap 0.3s ease;
     }
 
+    .grid[hidden] { display: none; }
+
+    /* ===== Карточка ===== */
     .card {
-      background: var(--card-bg);
-      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      background: var(--card-bg-solid);
+      border-radius: var(--radius);
+      border: 1px solid var(--card-border);
       padding: 22px;
       text-align: center;
-      transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-      border: 1px solid var(--card-border);
-      backdrop-filter: blur(4px);
+      transition: transform 0.25s cubic-bezier(0.25, 0.8, 0.25, 1),
+                  box-shadow 0.25s,
+                  border-color 0.25s;
       opacity: 0;
     }
 
-    .card.loaded {
-      opacity: 1;
-    }
+    .card.loaded { opacity: 1; }
 
     .card:hover {
-      transform: translateY(-6px);
+      transform: translateY(-4px);
       box-shadow: 0 10px 25px var(--shadow);
-      background: var(--accent-hover);
       border-color: var(--accent);
     }
 
+    /* Ссылка занимает всю доступную высоту — кликабельна вся карточка, кроме избранного */
+    .card-link {
+      flex: 1;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
     .card h2 {
-      margin: 0 0 14px;
+      margin: 0 0 12px;
       color: var(--text-primary);
       font-size: 20px;
       font-weight: 600;
-      transition: font-size 0.3s ease;
+      line-height: 1.3;
     }
 
     .card p {
@@ -174,35 +271,63 @@
       color: var(--text-secondary);
       margin: 0;
       line-height: 1.5;
-      transition: font-size 0.3s ease;
+      /* Ограничиваем описание 4 строками, чтобы карточки были одной высоты */
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
-    a {
-      text-decoration: none;
-      color: inherit;
-      display: block;
+    .favorite-btn {
+      margin-top: 12px;
+      align-self: center;
+      background: transparent;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 6px 14px;
+      font-size: 14px;
+      border-radius: 8px;
     }
 
+    .favorite-btn.active {
+      background: var(--accent);
+      color: var(--accent-contrast);
+    }
+
+    /* ===== Пагинация ===== */
     .pagination {
       display: flex;
       justify-content: center;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       margin-top: 10px;
       flex-wrap: wrap;
     }
 
+    .pagination[hidden] { display: none; }
+
     .pagination button {
-      min-width: 36px;
+      min-width: 38px;
       padding: 6px 10px;
       font-size: 14px;
+    }
+
+    .pagination button[aria-current="page"] {
+      background: var(--accent);
+      color: var(--accent-contrast);
+      border-color: var(--accent);
+      font-weight: 600;
+      cursor: default;
     }
 
     .pagination .page-info {
       color: var(--text-secondary);
       font-size: 14px;
+      padding: 0 6px;
     }
 
+    /* ===== Состояния ===== */
     .loading {
       text-align: center;
       padding: 30px;
@@ -210,413 +335,411 @@
       font-size: 18px;
     }
 
+    .loading.error { color: #ff5555; }
+
     .spinner {
       display: inline-block;
       width: 16px;
       height: 16px;
-      border: 2px solid var(--accent);
-      border-top: 2px solid transparent;
+      border: 2px solid currentColor;
+      border-top-color: transparent;
       border-radius: 50%;
-      animation: spin 1s linear infinite;
+      animation: spin 0.9s linear infinite;
       margin-left: 8px;
+      vertical-align: middle;
     }
 
-    @keyframes spin {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-secondary);
+      font-size: 16px;
     }
 
+    /* ===== Тост ===== */
     .toast {
       position: fixed;
       bottom: 20px;
       left: 50%;
-      transform: translateX(-50%);
+      transform: translateX(-50%) translateY(20px);
       background: var(--accent);
-      color: var(--bg-primary);
+      color: var(--accent-contrast);
       padding: 10px 20px;
       border-radius: 8px;
       z-index: 1000;
-      opacity: 0.9;
-      transition: opacity 0.3s ease;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      font-weight: 500;
+      box-shadow: 0 6px 20px var(--shadow);
     }
 
-    /* Медиа-запрос для мобильных устройств */
-    @media (max-width: 600px) {
-      body:not(.force-pc) {
-        padding: 12px;
-      }
-      h1 {
-        font-size: 26px;
-      }
-      .search-box {
-        max-width: 100%;
-      }
-      .controls {
-        max-width: 100%;
-      }
-      .grid {
-        grid-template-columns: 1fr;
-        gap: 16px;
-      }
-      .card {
-        padding: 18px;
-      }
-      .card h2 {
-        font-size: 18px;
-      }
-      .card p {
-        font-size: 13px;
-      }
-      #searchInput {
-        padding: 10px 14px;
-        font-size: 14px;
-      }
+    .toast.visible {
+      opacity: 0.95;
+      transform: translateX(-50%) translateY(0);
     }
 
-    /* Симуляция мобильного режима */
-    body.mobile-view:not(.force-pc) {
-      padding: 12px;
-      max-width: 600px;
-      margin: 0 auto;
-    }
-    body.mobile-view:not(.force-pc) h1 {
-      font-size: 26px;
-    }
-    body.mobile-view:not(.force-pc) .search-box {
-      max-width: 100%;
-    }
-    body.mobile-view:not(.force-pc) .controls {
-      max-width: 100%;
-    }
-    body.mobile-view:not(.force-pc) .grid {
-      grid-template-columns: 1fr;
-      gap: 16px;
-      display: grid !important; /* Принудительно устанавливаем display: grid */
-    }
-    body.mobile-view:not(.force-pc) .card {
-      padding: 18px;
-    }
-    body.mobile-view:not(.force-pc) .card h2 {
-      font-size: 18px;
-    }
-    body.mobile-view:not(.force-pc) .card p {
-      font-size: 13px;
-    }
-    body.mobile-view:not(.force-pc) #searchInput {
-      padding: 10px 14px;
-      font-size: 14px;
-    }
-
-    /* ПК-режим */
-    body.force-pc {
-      padding: 20px;
-      max-width: none;
-    }
-    body.force-pc h1 {
-      font-size: 32px;
-    }
-    body.force-pc .search-box {
-      max-width: 600px;
-    }
-    body.force-pc .controls {
-      max-width: 800px;
-    }
-    body.force-pc .grid {
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 20px;
-      display: grid !important; /* Принудительно устанавливаем display: grid */
-    }
-    body.force-pc .card {
-      padding: 22px;
-    }
-    body.force-pc .card h2 {
-      font-size: 20px;
-    }
-    body.force-pc .card p {
-      font-size: 14px;
-    }
-    body.force-pc #searchInput {
-      padding: 12px 16px;
-      font-size: 16px;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .card, .toast {
-        transition: none;
-      }
-      .card:hover {
-        transform: none;
-        box-shadow: none;
-      }
-      body, h1, .search-box, .controls, .grid, .card, .card h2, .card p, #searchInput {
-        transition: none;
-      }
-    }
-
+    /* ===== Подвал ===== */
     .note {
       text-align: center;
       color: var(--text-secondary);
       font-size: 13px;
-      margin-top: 15px;
-      max-width: 600px;
       margin: 15px auto;
+      max-width: 600px;
+    }
+
+    /* ===== Мобильный режим (симуляция) ===== */
+    body.mobile-view .grid { grid-template-columns: 1fr; gap: 16px; }
+    body.mobile-view .search-box,
+    body.mobile-view .controls { max-width: 100%; }
+    body.mobile-view h1 { font-size: 1.625rem; }
+    body.mobile-view .card { padding: 18px; }
+    body.mobile-view .card h2 { font-size: 18px; }
+    body.mobile-view .card p { font-size: 13px; }
+
+    /* ===== ПК-режим ===== */
+    body.force-pc .grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+    body.force-pc .search-box { max-width: 600px; }
+    body.force-pc .controls { max-width: 900px; }
+    body.force-pc h1 { font-size: clamp(1.375rem, 4vw, 2rem); }
+    body.force-pc .card { padding: 22px; }
+    body.force-pc .card h2 { font-size: 20px; }
+    body.force-pc .card p { font-size: 14px; }
+
+    /* ===== Адаптив по умолчанию (без классов) ===== */
+    @media (max-width: 600px) {
+      body { padding: 12px; }
+      body:not(.force-pc) .grid { grid-template-columns: 1fr; gap: 16px; }
+      body:not(.force-pc) .search-box,
+      body:not(.force-pc) .controls { max-width: 100%; }
+      body:not(.force-pc) .card { padding: 18px; }
+      body:not(.force-pc) .card h2 { font-size: 18px; }
+    }
+
+    /* ===== Уважение к предпочтениям ===== */
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .card:hover { transform: none; }
     }
   </style>
 </head>
 <body>
 
-  <h1>🎮 Хронологии игровых вселенных<br><small style="font-size:18px; color:#88ccdd;">by FobosNS</small></h1>
+  <a href="#gamesGrid" class="skip-link">Перейти к списку хронологий</a>
 
-  <div class="search-box">
-    <input type="text" id="searchInput" placeholder="🔍 Поиск по названию или описанию..." aria-label="Поиск хронологий">
-  </div>
+  <header>
+    <h1>
+      🎮 Хронологии игровых вселенных
+      <span class="author">by FobosNS</span>
+    </h1>
+  </header>
 
-  <div class="controls">
-    <div class="note" style="width: 100%; margin-bottom: 10px;">
-      Переключайте режим отображения, тему или обновляйте данные для загрузки новых хронологий
+  <main>
+    <div class="search-box">
+      <label for="searchInput" class="sr-only">Поиск хронологий</label>
+      <input type="search"
+             id="searchInput"
+             placeholder="🔍 Поиск по названию или описанию..."
+             autocomplete="off"
+             spellcheck="false">
     </div>
-    <div class="control-group">
-      <button id="refresh-btn" aria-label="Обновить данные">🔄 Обновить</button>
-      <button id="theme-toggle" aria-label="Переключить тему">🌙</button>
-      <button id="view-pc" class="active" aria-label="Переключиться на ПК-режим" aria-pressed="true">🖥️ ПК-режим</button>
-      <button id="view-mobile" aria-label="Переключиться на мобильный режим" aria-pressed="false">📱 Мобильный</button>
-      <button id="favorites-filter" aria-label="Показать избранное">★ Избранное</button>
-    </div>
-    <div class="control-group">
-      <button class="sort-btn active" data-sort="original" aria-label="Сортировка по исходному порядку">🔃 Исходный</button>
-      <button class="sort-btn" data-sort="az" aria-label="Сортировка по алфавиту А-Я">🔤 А→Я</button>
-      <button class="sort-btn" data-sort="za" aria-label="Сортировка по алфавиту Я-А">🔤 Я→А</button>
-    </div>
-  </div>
 
-  <div class="loading" id="loading" aria-live="polite">Загрузка хронологий...</div>
-  <div class="grid" id="gamesGrid" style="display:none;"></div>
-  <div class="pagination" id="pagination" style="display:none;"></div>
+    <div class="controls">
+      <p class="controls-note">
+        Переключайте режим отображения, тему или обновляйте данные для загрузки новых хронологий
+      </p>
 
-  <div class="note">
-    © 2026 @FobosNS-POKROVSK FOREVER
-  </div>
+      <div class="control-group" role="group" aria-label="Общие действия">
+        <button type="button" id="refresh-btn">🔄 Обновить</button>
+        <button type="button" id="theme-toggle" aria-label="Переключить тему">🌙</button>
+        <button type="button" id="view-pc" class="active" aria-pressed="true">🖥️ ПК-режим</button>
+        <button type="button" id="view-mobile" aria-pressed="false">📱 Мобильный</button>
+        <button type="button" id="favorites-filter" aria-pressed="false">★ Избранное</button>
+      </div>
+
+      <div class="control-group" role="group" aria-label="Сортировка">
+        <button type="button" class="sort-btn active" data-sort="original" aria-pressed="true">🔃 Исходный</button>
+        <button type="button" class="sort-btn" data-sort="az" aria-pressed="false">🔤 А→Я</button>
+        <button type="button" class="sort-btn" data-sort="za" aria-pressed="false">🔤 Я→А</button>
+      </div>
+    </div>
+
+    <div class="loading" id="loading" role="status" aria-live="polite">
+      Загрузка хронологий… <span class="spinner" aria-hidden="true"></span>
+    </div>
+
+    <section class="grid" id="gamesGrid" hidden aria-label="Список хронологий"></section>
+    <nav class="pagination" id="pagination" hidden aria-label="Постраничная навигация"></nav>
+  </main>
+
+  <footer class="note">© 2026 @FobosNS-POKROVSK FOREVER</footer>
+
+  <!-- Постоянная live-область для объявлений скринридером -->
+  <div id="liveRegion" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
   <script>
-    // Глобальные переменные
-    let allGames = [];
-    let filteredGames = [];
-    let currentOrder = [];
-    let currentPage = 1;
-    const ITEMS_PER_PAGE = 8;
-    let showFavorites = false;
-    let observer = null; // Глобальный IntersectionObserver
+    (function () {
+      'use strict';
 
-    const grid = document.getElementById('gamesGrid');
-    const paginationEl = document.getElementById('pagination');
-    const loadingEl = document.getElementById('loading');
-    const searchInput = document.getElementById('searchInput');
-    const viewPcBtn = document.getElementById('view-pc');
-    const viewMobileBtn = document.getElementById('view-mobile');
-    const themeToggleBtn = document.getElementById('theme-toggle');
-    const favoritesFilterBtn = document.getElementById('favorites-filter');
+      // ===== Константы и состояние =====
+      const ITEMS_PER_PAGE = 8;
+      const STORAGE = {
+        FAVORITES: 'favorites',
+        THEME: 'theme',
+        VIEW: 'viewMode',
+        SORT: 'sortMode',
+      };
 
-    // Функция санитизации HTML
-    function escapeHTML(str) {
-      const div = document.createElement('div');
-      div.textContent = str;
-      return div.innerHTML;
-    }
+      let allGames = [];
+      let currentOrder = [];
+      let filteredGames = [];
+      let currentPage = 1;
+      let showFavorites = false;
+      let observer = null;
+      let loadController = null; // AbortController для отмены предыдущего fetch
 
-    // Загрузка данных из games.json
-    async function loadGames() {
-      try {
-        const response = await fetch(`games.json?v=${Date.now()}`);
-        if (!response.ok) {
-          throw new Error('games.json не найден');
+      // ===== DOM-ссылки =====
+      const grid = document.getElementById('gamesGrid');
+      const paginationEl = document.getElementById('pagination');
+      const loadingEl = document.getElementById('loading');
+      const searchInput = document.getElementById('searchInput');
+      const viewPcBtn = document.getElementById('view-pc');
+      const viewMobileBtn = document.getElementById('view-mobile');
+      const themeToggleBtn = document.getElementById('theme-toggle');
+      const favoritesFilterBtn = document.getElementById('favorites-filter');
+      const refreshBtn = document.getElementById('refresh-btn');
+      const liveRegion = document.getElementById('liveRegion');
+
+      // ===== Безопасное хранилище =====
+      const storage = {
+        get(key, fallback = null) {
+          try { return localStorage.getItem(key) ?? fallback; }
+          catch { return fallback; }
+        },
+        set(key, value) {
+          try { localStorage.setItem(key, value); }
+          catch { /* приватный режим — молча игнорируем */ }
+        },
+        getJSON(key, fallback) {
+          try {
+            const raw = localStorage.getItem(key);
+            if (!raw) return fallback;
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed : fallback;
+          } catch { return fallback; }
+        },
+      };
+
+      // ===== Объявление для скринридеров =====
+      function announce(message) {
+        if (!liveRegion) return;
+        // Очистка + повторная установка, чтобы повторные сообщения читались
+        liveRegion.textContent = '';
+        setTimeout(() => { liveRegion.textContent = message; }, 50);
+      }
+
+      // ===== Тост (визуальный, не для AT — для них есть liveRegion) =====
+      let toastEl = null;
+      let toastTimeout = null;
+      function showToast(message) {
+        if (!toastEl) {
+          toastEl = document.createElement('div');
+          toastEl.className = 'toast';
+          toastEl.setAttribute('aria-hidden', 'true');
+          document.body.appendChild(toastEl);
         }
-        const games = await response.json();
-        const validGames = games.filter(game => game.name && game.file);
-        console.log('Loaded from server:', validGames);
-        return validGames;
-      } catch (e) {
-        console.error("Ошибка загрузки games.json:", e);
-        loadingEl.textContent = 'Ошибка загрузки данных. Попробуйте обновить страницу позже.';
-        loadingEl.style.color = '#ff5555';
-        return [];
+        toastEl.textContent = message;
+        toastEl.classList.add('visible');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toastEl.classList.remove('visible');
+        }, 2500);
       }
-    }
 
-    // Обновление UI кнопок избранного без перерисовки карточек
-    function updateFavoritesUI() {
-      const favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
-      document.querySelectorAll('.favorite-btn').forEach(btn => {
-        const file = btn.dataset.file;
-        const isFavorite = favorites.includes(file);
-        btn.textContent = isFavorite ? '★' : '☆';
-        btn.classList.toggle('active', isFavorite);
-        btn.setAttribute('aria-label', isFavorite ? 'Удалить из избранного' : 'Добавить в избранное');
-      });
-    }
+      // ===== Безопасное построение карточки (без innerHTML) =====
+      function createCard(game, isFavorite) {
+        const card = document.createElement('article');
+        card.className = 'card';
 
-    // Инициализация IntersectionObserver
-    function initLazyLoading() {
-      if (observer) {
-        observer.disconnect(); // Отключить предыдущий observer
+        const link = document.createElement('a');
+        link.className = 'card-link';
+        // encodeURI — на случай пробелов/спецсимволов в имени файла
+        link.href = 'Resources-game/' + encodeURIComponent(game.file);
+
+        const h2 = document.createElement('h2');
+        h2.textContent = (game.emoji || '') + ' ' + game.name;
+        link.appendChild(h2);
+
+        const p = document.createElement('p');
+        p.textContent = game.desc || 'Нет описания';
+        link.appendChild(p);
+
+        card.appendChild(link);
+
+        const favBtn = document.createElement('button');
+        favBtn.type = 'button';
+        favBtn.className = 'favorite-btn' + (isFavorite ? ' active' : '');
+        favBtn.dataset.file = game.file;
+        favBtn.textContent = isFavorite ? '★' : '☆';
+        favBtn.setAttribute('aria-label',
+          isFavorite ? 'Удалить из избранного: ' + game.name
+                     : 'Добавить в избранное: ' + game.name);
+        favBtn.setAttribute('aria-pressed', String(isFavorite));
+        card.appendChild(favBtn);
+
+        return card;
       }
-      observer = new IntersectionObserver((entries, obs) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('loaded');
-            obs.unobserve(entry.target);
-          }
+
+      // ===== Ленивая загрузка =====
+      function initLazyLoading() {
+        if (observer) observer.disconnect();
+
+        if (!('IntersectionObserver' in window)) {
+          // Фолбэк: сразу показываем все карточки
+          document.querySelectorAll('.card').forEach(c => c.classList.add('loaded'));
+          return;
+        }
+
+        observer = new IntersectionObserver((entries, obs) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('loaded');
+              obs.unobserve(entry.target);
+            }
+          });
+        }, { rootMargin: '100px' });
+
+        document.querySelectorAll('.card:not(.loaded)').forEach(card => {
+          observer.observe(card);
         });
-      }, { rootMargin: '100px' });
+      }
 
-      document.querySelectorAll('.card:not(.loaded)').forEach(card => {
-        observer.observe(card);
-      });
-    }
+      // ===== Отрисовка страницы =====
+      function renderPage() {
+        const start = (currentPage - 1) * ITEMS_PER_PAGE;
+        const pageGames = filteredGames.slice(start, start + ITEMS_PER_PAGE);
+        const favorites = storage.getJSON(STORAGE.FAVORITES, []);
 
-    // Рендер страницы
-    function renderPage() {
-      grid.style.display = 'grid'; // Убедимся, что grid отображается
-      const start = (currentPage - 1) * ITEMS_PER_PAGE;
-      const pageGames = filteredGames.slice(start, start + ITEMS_PER_PAGE);
-      const favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
+        grid.hidden = false;
+        loadingEl.hidden = true;
 
-      grid.innerHTML = '';
-      pageGames.forEach(game => {
-        const card = document.createElement('a');
-        card.href = `Resources-game/${game.file}`;
-        card.classList.add('card');
-        const isFavorite = favorites.includes(game.file);
-        card.innerHTML = `
-          <div>
-            <h2>${escapeHTML((game.emoji || '') + ' ' + game.name)}</h2>
-            <p>${escapeHTML(game.desc || 'Нет описания')}</p>
-            <button class="favorite-btn ${isFavorite ? 'active' : ''}" data-file="${game.file}" aria-label="${isFavorite ? 'Удалить из избранного' : 'Добавить в избранное'}">
-              ${isFavorite ? '★' : '☆'}
-            </button>
-          </div>
-        `;
-        grid.appendChild(card);
-      });
+        // Пустое состояние
+        if (pageGames.length === 0) {
+          grid.innerHTML = '';
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.textContent = showFavorites
+            ? 'В избранном пока ничего нет.'
+            : 'Ничего не найдено. Попробуйте изменить запрос.';
+          grid.appendChild(empty);
+          paginationEl.hidden = true;
+          paginationEl.innerHTML = '';
+          return;
+        }
 
-      const totalPages = Math.max(1, Math.ceil(filteredGames.length / ITEMS_PER_PAGE));
-      paginationEl.style.display = totalPages > 1 ? 'flex' : 'none';
-      if (totalPages > 1) {
+        // Батч-вставка через DocumentFragment
+        const fragment = document.createDocumentFragment();
+        pageGames.forEach(game => {
+          fragment.appendChild(createCard(game, favorites.includes(game.file)));
+        });
+        grid.innerHTML = '';
+        grid.appendChild(fragment);
+
+        renderPagination();
+        initLazyLoading();
+      }
+
+      // ===== Отрисовка пагинации =====
+      function renderPagination() {
+        const totalPages = Math.max(1, Math.ceil(filteredGames.length / ITEMS_PER_PAGE));
+
+        if (totalPages <= 1) {
+          paginationEl.hidden = true;
+          paginationEl.innerHTML = '';
+          return;
+        }
+
+        paginationEl.hidden = false;
         paginationEl.innerHTML = '';
-        const firstBtn = document.createElement('button');
-        firstBtn.textContent = '«';
-        firstBtn.setAttribute('aria-label', 'Первая страница');
-        firstBtn.disabled = currentPage === 1;
-        firstBtn.addEventListener('click', () => changePage(-currentPage + 1));
-        paginationEl.appendChild(firstBtn);
 
-        const prevBtn = document.createElement('button');
-        prevBtn.textContent = '❮';
-        prevBtn.setAttribute('aria-label', 'Предыдущая страница');
-        prevBtn.disabled = currentPage === 1;
-        prevBtn.addEventListener('click', () => changePage(-1));
-        paginationEl.appendChild(prevBtn);
+        const goTo = (page) => {
+          if (page < 1 || page > totalPages || page === currentPage) return;
+          currentPage = page;
+          renderPage();
+          // Прокрутка к началу сетки
+          grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+
+        const makeBtn = (label, ariaLabel, disabled, onClick) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = label;
+          b.setAttribute('aria-label', ariaLabel);
+          b.disabled = disabled;
+          b.addEventListener('click', onClick);
+          return b;
+        };
+
+        paginationEl.appendChild(makeBtn('«', 'Первая страница', currentPage === 1, () => goTo(1)));
+        paginationEl.appendChild(makeBtn('❮', 'Предыдущая страница', currentPage === 1, () => goTo(currentPage - 1)));
 
         const startPage = Math.max(1, currentPage - 2);
         const endPage = Math.min(totalPages, currentPage + 2);
         for (let i = startPage; i <= endPage; i++) {
-          const pageBtn = document.createElement('button');
-          pageBtn.textContent = i;
-          pageBtn.setAttribute('aria-label', `Страница ${i}`);
-          pageBtn.classList.toggle('active', i === currentPage);
-          pageBtn.disabled = i === currentPage;
-          pageBtn.addEventListener('click', () => {
-            currentPage = i;
-            renderPage();
-          });
-          paginationEl.appendChild(pageBtn);
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = String(i);
+          b.setAttribute('aria-label', `Страница ${i}`);
+          if (i === currentPage) {
+            b.setAttribute('aria-current', 'page');
+            b.classList.add('active');
+            b.disabled = true; // текущая страница некликабельна
+          }
+          b.addEventListener('click', () => goTo(i));
+          paginationEl.appendChild(b);
         }
 
-        const pageInfo = document.createElement('div');
-        pageInfo.className = 'page-info';
-        pageInfo.textContent = `${currentPage} / ${totalPages}`;
-        paginationEl.appendChild(pageInfo);
+        const info = document.createElement('span');
+        info.className = 'page-info';
+        info.textContent = `${currentPage} / ${totalPages}`;
+        paginationEl.appendChild(info);
 
-        const nextBtn = document.createElement('button');
-        nextBtn.textContent = '❯';
-        nextBtn.setAttribute('aria-label', 'Следующая страница');
-        nextBtn.disabled = currentPage === totalPages;
-        nextBtn.addEventListener('click', () => changePage(1));
-        paginationEl.appendChild(nextBtn);
-
-        const lastBtn = document.createElement('button');
-        lastBtn.textContent = '»';
-        lastBtn.setAttribute('aria-label', 'Последняя страница');
-        lastBtn.disabled = currentPage === totalPages;
-        lastBtn.addEventListener('click', () => changePage(totalPages - currentPage));
-        paginationEl.appendChild(lastBtn);
+        paginationEl.appendChild(makeBtn('❯', 'Следующая страница', currentPage === totalPages, () => goTo(currentPage + 1)));
+        paginationEl.appendChild(makeBtn('»', 'Последняя страница', currentPage === totalPages, () => goTo(totalPages)));
       }
 
-      // Инициализация ленивой загрузки
-      initLazyLoading();
-    }
+      // ===== Фильтрация и сортировка =====
+      function applyFilters() {
+        const query = searchInput.value.trim().toLowerCase();
+        const favorites = storage.getJSON(STORAGE.FAVORITES, []);
 
-    // Изменение страницы
-    window.changePage = function(delta) {
-      const totalPages = Math.max(1, Math.ceil(filteredGames.length / ITEMS_PER_PAGE));
-      const newPage = currentPage + delta;
-      if (newPage >= 1 && newPage <= totalPages) {
-        currentPage = newPage;
+        filteredGames = currentOrder.filter(game => {
+          const matchesQuery = !query ||
+            game.name.toLowerCase().includes(query) ||
+            (game.desc || '').toLowerCase().includes(query);
+          const matchesFav = !showFavorites || favorites.includes(game.file);
+          return matchesQuery && matchesFav;
+        });
+
+        currentPage = 1;
         renderPage();
       }
-    };
 
-    // Применение фильтра и сортировки
-    function applyFilters() {
-      const query = searchInput.value.toLowerCase();
-      const favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
-      filteredGames = currentOrder.filter(game =>
-        (game.name.toLowerCase().includes(query) || (game.desc || '').toLowerCase().includes(query)) &&
-        (!showFavorites || favorites.includes(game.file))
-      );
-      currentPage = 1;
-      renderPage();
-    }
+      function setSortMode(mode) {
+        document.querySelectorAll('.sort-btn').forEach(btn => {
+          const active = btn.dataset.sort === mode;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
 
-    // Инициализация
-    async function init() {
-      loadingEl.innerHTML = 'Загрузка хронологий... <span class="spinner"></span>';
-      loadingEl.style.color = 'var(--accent)';
-      allGames = await loadGames();
-      currentOrder = [...allGames];
-      filteredGames = [...allGames];
-
-      const savedMode = localStorage.getItem('viewMode');
-      if (savedMode === 'mobile') {
-        viewMobileBtn.click();
-      }
-      const savedSort = localStorage.getItem('sortMode');
-      if (savedSort) {
-        document.querySelector(`.sort-btn[data-sort="${savedSort}"]`).click();
-      }
-      const savedTheme = localStorage.getItem('theme');
-      if (savedTheme === 'light') {
-        document.body.classList.add('light-theme');
-        themeToggleBtn.textContent = '🌞';
-      }
-
-      loadingEl.style.display = 'none';
-      grid.style.display = 'grid';
-      renderPage();
-    }
-
-    // Обработчики
-    let timeout;
-    searchInput.addEventListener('input', () => {
-      clearTimeout(timeout);
-      timeout = setTimeout(applyFilters, 300);
-    });
-
-    document.querySelectorAll('.sort-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-
-        const mode = btn.dataset.sort;
         if (mode === 'az') {
           currentOrder = [...allGames].sort((a, b) => a.name.localeCompare(b.name, 'ru'));
         } else if (mode === 'za') {
@@ -624,100 +747,219 @@
         } else {
           currentOrder = [...allGames];
         }
-        localStorage.setItem('sortMode', mode);
+
+        storage.set(STORAGE.SORT, mode);
         applyFilters();
+      }
+
+      // ===== Режим отображения =====
+      function setViewMode(mode) {
+        const isMobile = mode === 'mobile';
+        document.body.classList.toggle('mobile-view', isMobile);
+        document.body.classList.toggle('force-pc', !isMobile);
+
+        viewPcBtn.classList.toggle('active', !isMobile);
+        viewMobileBtn.classList.toggle('active', isMobile);
+        viewPcBtn.setAttribute('aria-pressed', String(!isMobile));
+        viewMobileBtn.setAttribute('aria-pressed', String(isMobile));
+
+        storage.set(STORAGE.VIEW, mode);
+
+        // Пересоздаём observer — на мобильном layout другой
+        if (filteredGames.length) initLazyLoading();
+      }
+
+      // ===== Тема =====
+      function setTheme(isLight) {
+        document.documentElement.classList.toggle('light-theme', isLight);
+        themeToggleBtn.textContent = isLight ? '☀️' : '🌙';
+        themeToggleBtn.setAttribute('aria-label',
+          isLight ? 'Включить тёмную тему' : 'Включить светлую тему');
+        storage.set(STORAGE.THEME, isLight ? 'light' : 'dark');
+      }
+
+      // ===== Загрузка данных =====
+      async function loadGames() {
+        // Отменяем предыдущий запрос, если он ещё идёт
+        if (loadController) loadController.abort();
+        loadController = new AbortController();
+
+        const response = await fetch(`games.json?v=${Date.now()}`, {
+          signal: loadController.signal,
+          cache: 'no-store',
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+        if (!Array.isArray(data)) {
+          throw new Error('games.json: ожидался массив');
+        }
+
+        // Валидация записей
+        return data.filter(game =>
+          game && typeof game === 'object' &&
+          typeof game.name === 'string' && game.name.trim() &&
+          typeof game.file === 'string' && game.file.trim()
+        );
+      }
+
+      // ===== Инициализация =====
+      async function init() {
+        loadingEl.hidden = false;
+        loadingEl.className = 'loading';
+        loadingEl.innerHTML = 'Загрузка хронологий… <span class="spinner" aria-hidden="true"></span>';
+        grid.hidden = true;
+        paginationEl.hidden = true;
+
+        try {
+          allGames = await loadGames();
+        } catch (err) {
+          if (err.name === 'AbortError') return; // отменён — молча
+          console.error('Ошибка загрузки games.json:', err);
+          loadingEl.classList.add('error');
+          loadingEl.textContent = 'Ошибка загрузки данных. Попробуйте обновить страницу позже.';
+          announce('Ошибка загрузки данных.');
+          return;
+        }
+
+        currentOrder = [...allGames];
+        filteredGames = [...allGames];
+
+        // Восстанавливаем сохранённое состояние
+        const savedSort = storage.get(STORAGE.SORT, 'original');
+        const sortBtn = document.querySelector(`.sort-btn[data-sort="${savedSort}"]`);
+        if (sortBtn) {
+          // Устанавливаем классы без вызова applyFilters — сделаем это ниже одним проходом
+          document.querySelectorAll('.sort-btn').forEach(b => {
+            const active = b.dataset.sort === savedSort;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-pressed', String(active));
+          });
+          if (savedSort === 'az') {
+            currentOrder = [...allGames].sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+          } else if (savedSort === 'za') {
+            currentOrder = [...allGames].sort((a, b) => b.name.localeCompare(a.name, 'ru'));
+          }
+        }
+
+        const savedView = storage.get(STORAGE.VIEW, 'pc');
+        setViewMode(savedView === 'mobile' ? 'mobile' : 'pc');
+
+        const savedTheme = storage.get(STORAGE.THEME);
+        setTheme(savedTheme === 'light');
+
+        loadingEl.hidden = true;
+        grid.hidden = false;
+        renderPage();
+      }
+
+      // ===== Обработчики событий =====
+
+      // Поиск с debounce
+      let searchTimeout = null;
+      searchInput.addEventListener('input', () => {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(applyFilters, 300);
       });
-    });
 
-    viewPcBtn.addEventListener('click', () => {
-      document.body.classList.remove('mobile-view');
-      document.body.classList.add('force-pc');
-      viewPcBtn.classList.add('active');
-      viewMobileBtn.classList.remove('active');
-      viewPcBtn.setAttribute('aria-pressed', 'true');
-      viewMobileBtn.setAttribute('aria-pressed', 'false');
-      localStorage.setItem('viewMode', 'pc');
-      grid.style.display = 'grid'; // Принудительно устанавливаем display
-      renderPage(); // Перерисовываем для обновления ленивой загрузки
-    });
-
-    viewMobileBtn.addEventListener('click', () => {
-      document.body.classList.add('mobile-view');
-      document.body.classList.remove('force-pc');
-      viewMobileBtn.classList.add('active');
-      viewPcBtn.classList.remove('active');
-      viewMobileBtn.setAttribute('aria-pressed', 'true');
-      viewPcBtn.setAttribute('aria-pressed', 'false');
-      localStorage.setItem('viewMode', 'mobile');
-      grid.style.display = 'grid'; // Принудительно устанавливаем display
-      renderPage(); // Перерисовываем для обновления ленивой загрузки
-    });
-
-    themeToggleBtn.addEventListener('click', () => {
-      document.body.classList.toggle('light-theme');
-      const isLight = document.body.classList.contains('light-theme');
-      themeToggleBtn.textContent = isLight ? '🌞' : '🌙';
-      localStorage.setItem('theme', isLight ? 'light' : 'dark');
-    });
-
-    document.getElementById('refresh-btn').addEventListener('click', () => {
-      searchInput.value = '';
-      showFavorites = false;
-      favoritesFilterBtn.classList.remove('active');
-      document.querySelector('.sort-btn[data-sort="original"]').click();
-      const refreshBtn = document.getElementById('refresh-btn');
-      refreshBtn.innerHTML = '🔄 Обновить <span class="spinner"></span>';
-      refreshBtn.disabled = true;
-      init().finally(() => {
-        refreshBtn.innerHTML = '🔄 Обновить';
-        refreshBtn.disabled = false;
+      // Сортировка
+      document.querySelectorAll('.sort-btn').forEach(btn => {
+        btn.addEventListener('click', () => setSortMode(btn.dataset.sort));
       });
-    });
 
-    favoritesFilterBtn.addEventListener('click', () => {
-      showFavorites = !showFavorites;
-      favoritesFilterBtn.classList.toggle('active', showFavorites);
-      applyFilters();
-    });
+      // Режим отображения
+      viewPcBtn.addEventListener('click', () => setViewMode('pc'));
+      viewMobileBtn.addEventListener('click', () => setViewMode('mobile'));
 
-    // Обработчик для избранного
-    document.addEventListener('click', (e) => {
-      if (e.target.classList.contains('favorite-btn')) {
+      // Тема
+      themeToggleBtn.addEventListener('click', () => {
+        const isLight = !document.documentElement.classList.contains('light-theme');
+        setTheme(isLight);
+      });
+
+      // Обновление
+      refreshBtn.addEventListener('click', async () => {
+        searchInput.value = '';
+        showFavorites = false;
+        favoritesFilterBtn.classList.remove('active');
+        favoritesFilterBtn.setAttribute('aria-pressed', 'false');
+
+        refreshBtn.disabled = true;
+        refreshBtn.innerHTML = '🔄 Обновить <span class="spinner" aria-hidden="true"></span>';
+
+        try {
+          await init();
+          announce('Данные обновлены.');
+        } finally {
+          refreshBtn.disabled = false;
+          refreshBtn.textContent = '🔄 Обновить';
+        }
+      });
+
+      // Фильтр избранного
+      favoritesFilterBtn.addEventListener('click', () => {
+        showFavorites = !showFavorites;
+        favoritesFilterBtn.classList.toggle('active', showFavorites);
+        favoritesFilterBtn.setAttribute('aria-pressed', String(showFavorites));
+        applyFilters();
+        announce(showFavorites ? 'Показано только избранное.' : 'Показаны все хронологии.');
+      });
+
+      // Избранное — делегирование на весь документ
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('.favorite-btn');
+        if (!btn) return;
         e.preventDefault();
-        const file = e.target.dataset.file;
-        const favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
-        let message = '';
-        if (favorites.includes(file)) {
-          localStorage.setItem('favorites', JSON.stringify(favorites.filter(f => f !== file)));
+
+        const file = btn.dataset.file;
+        const favorites = storage.getJSON(STORAGE.FAVORITES, []);
+        const idx = favorites.indexOf(file);
+        let message;
+
+        if (idx > -1) {
+          favorites.splice(idx, 1);
           message = 'Удалено из избранного';
         } else {
           favorites.push(file);
-          localStorage.setItem('favorites', JSON.stringify(favorites));
           message = 'Добавлено в избранное';
         }
-        updateFavoritesUI();
+
+        storage.set(STORAGE.FAVORITES, JSON.stringify(favorites));
+
+        // Обновляем все кнопки на текущей странице
+        document.querySelectorAll('.favorite-btn').forEach(b => {
+          const active = favorites.includes(b.dataset.file);
+          b.classList.toggle('active', active);
+          b.textContent = active ? '★' : '☆';
+          b.setAttribute('aria-pressed', String(active));
+          b.setAttribute('aria-label',
+            active ? 'Удалить из избранного' : 'Добавить в избранное');
+        });
+
         if (showFavorites) {
-          applyFilters();
+          applyFilters(); // перерисуем, чтобы убрать расфоворенные карточки
         }
-        // Показать тост-уведомление
-        const toast = document.createElement('div');
-        toast.className = 'toast';
-        toast.textContent = message;
-        toast.setAttribute('aria-live', 'polite');
-        document.body.appendChild(toast);
-        setTimeout(() => toast.remove(), 2000);
-      }
-    });
 
-    // Перезапуск ленивой загрузки при изменении размера окна
-    window.addEventListener('resize', () => {
-      if (grid.style.display === 'grid') {
-        initLazyLoading();
-      }
-    });
+        showToast(message);
+        announce(message);
+      });
 
-    // Запуск
-    init();
+      // Перезапуск lazy-loading при resize (с debounce)
+      let resizeTimeout = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimeout);
+        resizeTimeout = setTimeout(() => {
+          if (filteredGames.length) initLazyLoading();
+        }, 150);
+      });
+
+      // ===== Старт =====
+      // Скрипт в конце body — DOM готов, DOMContentLoaded не нужен
+      init();
+    })();
   </script>
 </body>
 </html>
